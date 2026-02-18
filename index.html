@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebSocket Demo</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    #messages {
+      width: 400px;
+      height: 300px;
+      border: 1px solid #ccc;
+      overflow-y: scroll;
+      margin-bottom: 10px;
+      padding: 10px;
+      background: #f9f9f9;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      padding: 5px;
+      width: 300px;
+    }
+
+    button {
+      padding: 5px 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>WebSocket Chat Test</h1>
+  <div id="messages"></div>
+  <div class="controls">
+    <input type="text" id="messageInput" placeholder="Tapez un message...">
+    <button onclick="sendMessage()">Envoyer</button>
+  </div>
+
+  <script>
+    const socket = new WebSocket('ws://localhost:3002');
+    const messagesDiv = document.getElementById('messages');
+    const input = document.getElementById('messageInput');
+
+    socket.onopen = () => {
+      appendMessage("Système: Connecté au serveur !");
+    };
+
+    socket.onmessage = (event) => {
+      appendMessage(event.data);
+    };
+
+    socket.onclose = () => {
+      appendMessage("Système: Connexion perdue.");
+    };
+
+    function sendMessage() {
+      const text = input.value;
+      if (text) {
+        socket.send(text);
+        input.value = '';
+      }
+    }
+
+    function appendMessage(msg) {
+      const p = document.createElement('p');
+      p.textContent = msg;
+      messagesDiv.appendChild(p);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    // Envoyer avec Entrée
+    input.addEventListener("keypress", (event) => {
+      if (event.key === "Enter") sendMessage();
+    });
+  </script>
+</body>
+
+</html>
