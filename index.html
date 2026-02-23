@@ -7,81 +7,156 @@
   <title>WebSocket Demo</title>
   <style>
     body {
-      font-family: sans-serif;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       padding: 20px;
+      background-color: #e5ddd5;
+    }
+
+    h1 {
+      color: #075e54;
     }
 
     #messages {
-      width: 400px;
-      height: 300px;
+      width: 450px;
+      height: 400px;
       border: 1px solid #ccc;
-      overflow-y: scroll;
+      overflow-y: auto;
+      margin-bottom: 5px;
+      padding: 15px;
+      background: #fff;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 80%;
+      word-wrap: break-word;
+      position: relative;
+    }
+
+    .msg-other {
+      background: #fff;
+      align-self: flex-start;
+      border: 1px solid #ddd;
+    }
+
+    .msg-me {
+      background: #dcf8c6;
+      align-self: flex-end;
+    }
+
+    .user-name {
+      font-weight: bold;
+      font-size: 0.8em;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    #typing-status {
+      height: 20px;
+      color: #666;
+      font-style: italic;
+      width: 450px;
+      text-align: left;
       margin-bottom: 10px;
-      padding: 10px;
-      background: #f9f9f9;
     }
 
     .controls {
       display: flex;
       gap: 10px;
+      width: 450px;
     }
 
     input {
-      padding: 5px;
-      width: 300px;
+      flex-grow: 1;
+      padding: 10px;
+      border-radius: 20px;
+      border: 1px solid #ccc;
+      outline: none;
     }
 
     button {
-      padding: 5px 15px;
+      padding: 8px 20px;
+      background: #075e54;
+      color: white;
+      border: none;
+      border-radius: 20px;
       cursor: pointer;
+    }
+
+    button:hover {
+      background: #128c7e;
     }
   </style>
 </head>
 
 <body>
-  <h1>WebSocket Chat Test</h1>
+  <h1>WhatsApp Style Chat</h1>
   <div id="messages"></div>
+  <div id="typing-status"></div>
   <div class="controls">
     <input type="text" id="messageInput" placeholder="Tapez un message...">
     <button onclick="sendMessage()">Envoyer</button>
   </div>
 
   <script>
+    const userName = prompt("Entrez votre nom :") || "Anonyme";
     const socket = new WebSocket('ws://localhost:3002');
     const messagesDiv = document.getElementById('messages');
     const input = document.getElementById('messageInput');
+    const typingStatus = document.getElementById('typing-status');
 
-    socket.onopen = () => {
-      appendMessage("Système: Connecté au serveur !");
-    };
+    let typingTimeout;
+
+    socket.onopen = () => console.log("Connecté");
 
     socket.onmessage = (event) => {
-      appendMessage(event.data);
-    };
+      const data = JSON.parse(event.data);
 
-    socket.onclose = () => {
-      appendMessage("Système: Connexion perdue.");
+      if (data.type === "chat") {
+        appendMessage(data.user, data.text);
+      } else if (data.type === "typing") {
+        if (data.user !== userName) {
+          typingStatus.textContent = `${data.user} est en train d'écrire...`;
+          clearTimeout(typingTimeout);
+          typingTimeout = setTimeout(() => {
+            typingStatus.textContent = "";
+          }, 2000);
+        }
+      }
     };
 
     function sendMessage() {
       const text = input.value;
       if (text) {
-        socket.send(text);
+        socket.send(JSON.stringify({ type: "chat", user: userName, text: text }));
         input.value = '';
+        socket.send(JSON.stringify({ type: "typing", user: userName, isTyping: false })); // Optionnel : stop typing immédiatement
       }
     }
 
-    function appendMessage(msg) {
-      const p = document.createElement('p');
-      p.textContent = msg;
-      messagesDiv.appendChild(p);
+    input.addEventListener("input", () => {
+      socket.send(JSON.stringify({ type: "typing", user: userName }));
+    });
+
+    function appendMessage(user, msg) {
+      const div = document.createElement('div');
+      const isMe = user === userName;
+      div.className = `msg ${isMe ? 'msg-me' : 'msg-other'}`;
+
+      div.innerHTML = `<span class="user-name">${isMe ? 'Moi' : user}</span>${msg}`;
+
+      messagesDiv.appendChild(div);
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    // Envoyer avec Entrée
     input.addEventListener("keypress", (event) => {
       if (event.key === "Enter") sendMessage();
     });

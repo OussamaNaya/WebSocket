@@ -17,15 +17,21 @@ wss.on("connection", (ws) => {
   console.log("Client connected");
 
   // quand on reçoit un message du client
-  ws.on("message", (message) => {
-    console.log("Received:", message.toString());
+  ws.on("message", (data) => {
+    try {
+      const message = JSON.parse(data);
+      console.log("Received:", message);
 
-    // envoyer le message à tous les clients connectés
-    wss.clients.forEach(client => {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send("Client says: " + message);
-      }
-    });
+      // Diffuser à tous les clients
+      wss.clients.forEach(client => {
+        if (client.readyState === WebSocket.OPEN) {
+          // On renvoie l'objet tel quel
+          client.send(JSON.stringify(message));
+        }
+      });
+    } catch (e) {
+      console.error("Erreur parsing JSON:", e);
+    }
   });
 
   ws.on("close", () => {

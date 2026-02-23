@@ -1,58 +1,66 @@
-# WebSocket Demo - Chat en temps réel
+# WebSocket Demo - Chat Style WhatsApp
 
-Ce projet est une démonstration simple de l'utilisation des **WebSockets** avec **Express.js** et la bibliothèque `ws`.
+Ce projet est une démonstration interactive de l'utilisation des **WebSockets** avec **Express.js** et la bibliothèque `ws`. Il simule une interface de chat moderne type WhatsApp.
 
 ## 🚀 Concept des WebSockets
 
-Le **WebSocket** est un protocole de communication qui permet d'ouvrir un canal **bidirectionnel** (full-duplex) sur une seule connexion TCP.
+Le **WebSocket** est un protocole de communication qui permet d'ouvrir un canal **bidirectionnel** (full-duplex).
 
-### Pourquoi l'utiliser ?
-Contrairement au HTTP classique (où le client doit toujours demander pour recevoir), le WebSocket permet au serveur d'envoyer des données au client de manière proactive (Push).
-*   **HTTP** : Requête -> Réponse -> Fermeture.
-*   **WebSocket** : Poignée de main -> Connexion ouverte -> Échanges illimités -> Fermeture.
-
-**Cas d'usage types** : Chats, notifications, jeux en ligne, tableaux de bord financiers.
+### Points clés :
+- **Persistence** : La connexion reste ouverte après la poignée de main initiale.
+- **Push Serveur** : Le serveur peut envoyer des données sans que le client ne les demande.
+- **Légèreté** : Moins de surpoids (overhead) que les requêtes HTTP répétées.
 
 ---
 
-## 🛠 Implémentation dans ce projet
+## 🛠 Fonctionnalités Implémentées
 
-### Serveur (Express + WS)
-Le serveur (`server.js`) utilise **Express** pour le service HTTP et la bibliothèque **`ws`** pour gérer les sockets. 
-Il écoute sur le port `3002`. Lorsqu'un message est reçu, il est renvoyé à tous les clients connectés (*broadcast*).
+### 1. Gestion des Utilisateurs
+- Au chargement, l'utilisateur saisit son nom via un `prompt`.
+- Les messages sont signés avec le nom de l'expéditeur.
 
-### Client (API native)
-Le client (`index.html`) utilise l'API `WebSocket` native du navigateur sans aucune bibliothèque externe.
+### 2. État d'Écriture (Typing Indicator)
+- Un message informatif s'affiche lorsque qu'un autre utilisateur tape sur son clavier.
+- L'indicateur disparaît automatiquement après 2 secondes d'inactivité.
 
----
-
-## 📚 Méthodes et Événements Clés
-
-### Côté Client (Navigateur)
-*   `new WebSocket(url)` : Ouvre la connexion.
-*   `.send(data)` : Envoie un message au serveur.
-*   `.onopen` : Événement déclenché à la connexion.
-*   `.onmessage` : Événement déclenché à la réception d'un message.
-*   `.onclose` : Événement déclenché à la déconnexion.
-
-### Côté Serveur (Library `ws`)
-*   `wss.on('connection', ...)` : Gère l'arrivée d'un client.
-*   `ws.on('message', ...)` : Reçoit un message d'un client.
-*   `ws.send(data)` : Envoie un message à un client spécifique.
-*   `wss.clients` : Liste de tous les clients connectés.
+### 3. Design WhatsApp Style
+- Bulles de messages différenciées (Moi à droite en vert, les autres à gauche en blanc).
+- Interface responsive et épurée.
 
 ---
 
-## ⚙️ Installation et Lancement
+## 📡 Protocole de Communication (JSON)
 
-1.  Installez les dépendances :
+Plutôt que d'envoyer du texte brut, ce projet utilise des objets JSON pour structurer les échanges :
+
+```json
+// Message de chat
+{
+  "type": "chat",
+  "user": "Alice",
+  "text": "Salut !"
+}
+
+// Notification d'écriture
+{
+  "type": "typing",
+  "user": "Alice"
+}
+```
+
+---
+
+## 📚 Installation et Lancement
+
+1.  **Installation** :
     ```bash
     npm install
     ```
 
-2.  Lancez le serveur :
+2.  **Lancement du serveur** :
     ```bash
     npm start
     ```
 
-3.  Ouvrez `index.html` dans plusieurs onglets de votre navigateur pour tester le chat en temps réel.
+3.  **Test** :
+    Ouvrez `index.html` dans plusieurs onglets ou fenêtres pour simuler une conversation.
